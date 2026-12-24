@@ -6,6 +6,8 @@ from .store import (ExpError, is_rate, load_experiment, load_lock, load_observat
                     page_key, parse_date, today)
 
 MIN_PAGES = 3
+MIN_PAGES_SHIP = 4
+TOO_FEW = "inconclusive (too few pages)"
 COVERAGE_MIN = 0.8
 SRM_SHIFT = 0.10
 ARM_RATIO_MAX = 2.0
@@ -94,7 +96,7 @@ def analyze_metric(rows, metric, exp_t, exp_c, start, seed):
         res["control_before"] = stats.mean([x["before"] for x in pages if x["arm"] == "control" and x["included"]])
         res["control_after"] = stats.mean([x["after"] for x in pages if x["arm"] == "control" and x["included"]])
     if len(tc) >= 2 and len(cc) >= 2:
-        res["ci"] = stats.bootstrap_did(tc, cc, seed=seed)
+        res["ci"] = stats.did_interval(tc, cc, seed=seed)
     return res
 
 
@@ -114,7 +116,7 @@ def _slope_check(res, start):
     if len(st) < 2 or len(sc) < 2:
         return {"checked": False}
     diff = stats.mean(st) - stats.mean(sc)
-    lo, hi = stats.bootstrap_did(st, sc, seed=stats.BOOTSTRAP_SEED + 1)
+    lo, hi = stats.did_interval(st, sc, seed=stats.BOOTSTRAP_SEED + 1)
     return {"checked": True, "slope_diff_per_day": diff, "ci": (lo, hi), "flag": lo > 0 or hi < 0}
 
 
@@ -247,6 +249,11 @@ def analyze(root, slug):
     else:
         did_v, ci = res["did"], res["ci"]
         verdict, why = decide(did_v, ci, threshold, blockers)
+        if verdict == "ship" and min(res["n_treat"], res["n_control"]) < MIN_PAGES_SHIP:
+            verdict = TOO_FEW
+            why = None
+            warn("ship_refused", "Ship refused: %d treatment and %d control pages; a ship verdict needs at "
+                 "least %d per arm." % (res["n_treat"], res["n_control"], MIN_PAGES_SHIP))
     explanation = _explain(verdict, why, did_v, ci, threshold, metric)
 
     for x in res["pages"]:
@@ -286,6 +293,10 @@ def _explain(verdict, why, did_v, ci, threshold, metric):
         est = "No lift could be estimated."
     if why:
         return "Inconclusive, because " + "; ".join(why) + ". " + est + " The rule was not applied to a result you can trust."
+    if verdict == TOO_FEW:
+        return ("Ship refused. " + est + " The numbers would meet the ship rule, but a ship "
+                "verdict is refused with fewer than %d pages in an arm; the interval is too unreliable. "
+                "Add pages." % MIN_PAGES_SHIP)
     if verdict == "ship":
         return ("Ship. " + est + " The pre-registered rule asked for at least %s with an interval "
                 "excluding 0, and both hold." % thr)

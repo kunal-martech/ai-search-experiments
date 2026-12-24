@@ -1,9 +1,12 @@
 {
   "change_description": "Add a 5-question FAQ section to each treatment page and publish an llms.txt listing them. Control pages stay unchanged.",
   "control_pages": [
-    "https://example.com/guides/best-bike-locks",
+    "https://example.com/guides/bike-fit-basics",
     "https://example.com/guides/bike-size-chart",
-    "https://example.com/guides/choosing-a-commuter-bike"
+    "https://example.com/guides/cargo-bike-basics",
+    "https://example.com/guides/chain-maintenance",
+    "https://example.com/guides/pannier-buying-guide",
+    "https://example.com/guides/tyre-pressure-guide"
   ],
   "created": "2026-09-02",
   "decision_rule": {
@@ -23,6 +26,9 @@
   "start_date": "2026-10-01",
   "synthetic": true,
   "treatment_pages": [
+    "https://example.com/guides/best-bike-locks",
+    "https://example.com/guides/child-bike-seats",
+    "https://example.com/guides/choosing-a-commuter-bike",
     "https://example.com/guides/e-bike-battery-care",
     "https://example.com/guides/how-to-fix-a-flat",
     "https://example.com/guides/winter-cycling-clothes"

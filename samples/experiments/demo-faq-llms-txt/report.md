@@ -4,15 +4,15 @@
 
 ## Verdict: SHIP
 
-Ship. Treatment lift minus control lift is +12.1 percentage points (95% interval +7.9 percentage points to +16.4 percentage points). The pre-registered rule asked for at least 8.0 percentage points with an interval excluding 0, and both hold.
+Ship. Treatment lift minus control lift is +10.6 percentage points (95% interval +5.5 percentage points to +15.6 percentage points). The pre-registered rule asked for at least 8.0 percentage points with an interval excluding 0, and both hold.
 
 | Item | Value |
 | --- | --- |
 | Status | complete |
 | Pre-registration | locked |
 | Primary metric | mention\_rate |
-| Lift (treatment minus control) | \+12.1 percentage points |
-| 95% interval | \+7.9 percentage points to +16.4 percentage points |
+| Lift (treatment minus control) | \+10.6 percentage points |
+| 95% interval | \+5.5 percentage points to +15.6 percentage points |
 | Ship threshold | at least 8.0 percentage points |
 | Run length | 28 days (minimum 28) |
 
@@ -23,7 +23,7 @@ Ship. Treatment lift minus control lift is +12.1 percentage points (95% interval
 - Start date: 2026-10-01, minimum run 28 days, minimum detectable effect 10.0 percentage points
 - Decision rule: Ship if the treatment's lift beats control's by at least 8.0 percentage points with the 95% interval excluding 0. Don't ship if the interval's upper end is below 8.0. Otherwise inconclusive.
 - Guardrail metrics: ai\_crawler\_hits
-- Lock: locked, SHA-256 `07be2b63ccfb34709728ee680b977a91b15c68b66cf629b670c86024636df7d6`, locked on 2026-09-02
+- Lock: locked, SHA-256 `b8d33502a8259236815b14041d4da401aacac4cfefff8c7b9a067fe25b9896b2`, locked on 2026-09-02
 
 ## Warnings
 
@@ -33,33 +33,33 @@ None.
 
 | Arm | Before | After | Change |
 | --- | --- | --- | --- |
-| Treatment (6 pages) | 24.2% | 31.7% | +7.5 percentage points |
-| Control (6 pages) | 22.5% | 18.0% | -4.5 percentage points |
+| Treatment (6 pages) | 27.2% | 38.7% | +11.5 percentage points |
+| Control (6 pages) | 23.5% | 24.4% | +0.9 percentage points |
 
-Lift = treatment change minus control change = \+12.1 percentage points, 95% interval \+7.9 percentage points to +16.4 percentage points (bootstrap over pages, 2000 rounds, seed 20261225).
+Lift = treatment change minus control change = \+10.6 percentage points, 95% interval \+5.5 percentage points to +15.6 percentage points (Welch t-interval over per-page changes, 6 + 6 pages).
 
 ## Guardrails
 
 | Metric | Lift | 95% interval | Worse? |
 | --- | --- | --- | --- |
-| ai\_crawler\_hits | \-0.74 per page per day | \-1.66 per page per day to +0.20 per page per day | no |
+| ai\_crawler\_hits | \-0.74 per page per day | \-2.15 per page per day to +0.66 per page per day | no |
 
 ## Per page
 
 | Page | Arm | Before | After | Change | Days before | Days after |
 | --- | --- | --- | --- | --- | --- | --- |
-| https://example.com/guides/cargo-bike-basics | treatment | 21.9% | 30.8% | +8.9 percentage points | 28 | 28 |
-| https://example.com/guides/chain-maintenance | treatment | 18.3% | 29.0% | +10.7 percentage points | 28 | 28 |
-| https://example.com/guides/e-bike-battery-care | treatment | 29.5% | 42.9% | +13.4 percentage points | 28 | 28 |
-| https://example.com/guides/how-to-fix-a-flat | treatment | 19.6% | 22.3% | +2.7 percentage points | 28 | 28 |
-| https://example.com/guides/tyre-pressure-guide | treatment | 33.5% | 35.3% | +1.8 percentage points | 28 | 28 |
-| https://example.com/guides/winter-cycling-clothes | treatment | 22.3% | 29.9% | +7.6 percentage points | 28 | 28 |
-| https://example.com/guides/best-bike-locks | control | 19.2% | 17.0% | -2.2 percentage points | 28 | 28 |
-| https://example.com/guides/bike-fit-basics | control | 31.7% | 30.4% | -1.3 percentage points | 28 | 28 |
-| https://example.com/guides/bike-size-chart | control | 15.6% | 11.2% | -4.5 percentage points | 28 | 28 |
-| https://example.com/guides/child-bike-seats | control | 33.5% | 22.3% | -11.2 percentage points | 28 | 28 |
-| https://example.com/guides/choosing-a-commuter-bike | control | 17.0% | 14.7% | -2.2 percentage points | 28 | 28 |
-| https://example.com/guides/pannier-buying-guide | control | 18.3% | 12.5% | -5.8 percentage points | 28 | 28 |
+| https://example.com/guides/best-bike-locks | treatment | 21.9% | 27.2% | +5.4 percentage points | 28 | 28 |
+| https://example.com/guides/child-bike-seats | treatment | 31.2% | 42.9% | +11.6 percentage points | 28 | 28 |
+| https://example.com/guides/choosing-a-commuter-bike | treatment | 35.7% | 43.8% | +8.0 percentage points | 28 | 28 |
+| https://example.com/guides/e-bike-battery-care | treatment | 22.3% | 37.5% | +15.2 percentage points | 28 | 28 |
+| https://example.com/guides/how-to-fix-a-flat | treatment | 24.1% | 40.2% | +16.1 percentage points | 28 | 28 |
+| https://example.com/guides/winter-cycling-clothes | treatment | 28.1% | 40.6% | +12.5 percentage points | 28 | 28 |
+| https://example.com/guides/bike-fit-basics | control | 26.3% | 30.8% | +4.5 percentage points | 28 | 28 |
+| https://example.com/guides/bike-size-chart | control | 32.1% | 28.1% | -4.0 percentage points | 28 | 28 |
+| https://example.com/guides/cargo-bike-basics | control | 12.5% | 13.4% | +0.9 percentage points | 28 | 28 |
+| https://example.com/guides/chain-maintenance | control | 17.0% | 15.2% | -1.8 percentage points | 28 | 28 |
+| https://example.com/guides/pannier-buying-guide | control | 29.0% | 34.8% | +5.8 percentage points | 28 | 28 |
+| https://example.com/guides/tyre-pressure-guide | control | 24.1% | 24.1% | +0.0 percentage points | 28 | 28 |
 
 ## Limits
 

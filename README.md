@@ -37,14 +37,21 @@ Open `experiments/demo-faq-llms-txt/report.html` in a browser. The committed cop
 
 | Demo (SYNTHETIC) | True effect put into the data | Lift (treatment minus control) | 95% interval | Verdict |
 | --- | --- | --- | --- | --- |
-| demo-faq-llms-txt (6 + 6 pages) | +12 points | +12.1 points | +7.9 to +16.4 | ship |
-| demo-null-faq-llms-txt (3 + 3 pages) | 0 | +1.6 points | -14.3 to +17.5 | inconclusive |
+| demo-faq-llms-txt (6 + 6 pages) | +12 points | +10.6 points | +5.5 to +15.6 | ship |
+| demo-null-faq-llms-txt (6 + 6 pages) | 0 | -1.6 points | -7.1 to +3.8 | don't ship |
 
-The null demo is deliberately small. A precise zero would say "don't ship" (the interval's top would sit
-below the threshold); a small test cannot tell, so it says "inconclusive". Its random seed was picked, after
-looking at seeds 1 to 30, because it shows that outcome. Over those 30 seeds the null demo gave 14 "don't
-ship", 13 "inconclusive" and 3 "ship" (false positives, because a bootstrap over 3 pages per arm is too
-optimistic). That count is pinned in `tests/test_samples.py`. Use at least 6 pages per arm.
+Both demos use the same size (6 + 6 pages) and the same random seed, **1**. No seed was picked or
+searched; whatever verdict came out is shown. The null demo (true effect 0) says "don't ship" because the
+top of its interval (+3.8) is below the 8-point threshold.
+
+**False-positive rate.** Under a true effect of 0 with 6 pages per arm, the rule said "ship" on 1 of 200
+seeds (seeds 1 to 200), 0.5%. The same 200 seeds gave 159 "don't ship" and 40 "inconclusive". The test
+requires at most 7%. The earlier bootstrap-only interval at 3 + 3 pages said "ship" on 3 of 30 seeds, which is
+why it was replaced for small samples.
+
+> **Choose the metric with care.** Brand-tracker metrics (`mention_rate`, `citation_rate`) measure the
+> model's own knowledge, without web search. A page edit cannot move them within weeks, so for page changes
+> prefer `ai_crawler_hits` or GA4 AI referrals (`clicks_from_ai_referrers`) as the primary metric.
 
 ## Plan a real experiment
 
@@ -66,7 +73,8 @@ optimistic). That count is pinned in `tests/test_samples.py`. Use at least 6 pag
    Metrics: `mention_rate`, `citation_rate` (shares from 0 to 1, so 0.10 means 10 percentage points),
    `ai_crawler_hits` (hits per page per day) and `clicks_from_ai_referrers` (sessions per page per day).
    Minimum run length defaults to 28 days (`--min-run-days`).
-4. **Lock it** before the change goes live: `python3 -m exp lock faq-test`
+4. **Lock it** before the change goes live: `python3 -m exp lock faq-test`. Record the printed hash
+   somewhere outside the repo (a commit, an email). The lock detects edits to `experiment.json` only.
 5. **Collect data** from at least 28 days before the start date to the end of the run (next section).
 6. **Analyze:** `python3 -m exp analyze faq-test` writes `report.md`, `report.html` and `per_page.csv`.
    `python3 -m exp list` shows every experiment and its status (draft, locked, running, complete,
@@ -126,14 +134,20 @@ and page into `clicks_from_ai_referrers`; other sources are ignored. Absent days
 difference-in-differences. Using control pages removes changes that hit everything at once (a model update,
 a seasonal swing). Rates are n-weighted within each page; each page then counts once.
 
-**The 95% interval** comes from a bootstrap over pages: pages are resampled with replacement 2000 times
-with a fixed seed, so the same data always gives the same interval.
+**The 95% interval** is computed on per-page changes (each page's after minus before):
+- Fewer than 10 pages in an arm: a Welch t-interval for the difference of the two arms' mean changes. The t
+  quantile comes from a standard-library lookup table, interpolated in 1/df (df=4 gives 2.776, df=10 gives 2.228).
+- 10 or more pages per arm: the wider of a bootstrap over pages (2000 resamples, fixed seed, so the same data
+  always gives the same interval) and the Welch interval.
+
+**Minimum pages.** "ship" is refused when either arm has fewer than 4 pages with usable data; the verdict
+becomes "inconclusive (too few pages)", with a warning. Fewer than 3 pages is a blocker.
 
 **The verdict** follows only the locked rule:
 
 | Verdict | When |
 | --- | --- |
-| ship | lift is at least X and the whole interval is above 0 |
+| ship | lift is at least X and the interval's lower bound is above 0 (this does not mean the whole interval is above X) |
 | don't ship | the top of the interval is below X |
 | inconclusive | anything else, or a blocker below |
 
@@ -148,8 +162,8 @@ guardrail got worse; not locked; locked after the start date; changed after lock
 
 ## Limits
 
-- **Small samples.** A handful of pages gives a wide interval. Three per arm is the floor, not a target.
-  The bootstrap over few pages is optimistic.
+- **Small samples.** A handful of pages gives a wide interval. Three per arm is the floor for any result and
+  4 for "ship"; use 6 or more.
 - **AI answers vary.** The same question gives different answers on different days. More answers per
   page per day (`n`) narrows the noise.
 - **Other changes happen at the same time.** A control group removes shared shocks, not changes that hit
@@ -175,7 +189,7 @@ guardrail got worse; not locked; locked after the start date; changed after lock
 python3 -m unittest discover -s tests -t .
 ```
 
-267 tests, offline, all passing on Python 3.14.2 (1.787s) and on the system Python 3.9.6 (2.620s), measured 2026-12-25. They cover the difference-in-differences maths on hand-computed examples, bootstrap determinism, lock hashing and change detection, every importer including bad input, every warning, the verdict rule, HTML/Markdown escaping and CSV injection, `exp assign` determinism, exit codes, and that the committed samples match what `exp demo` generates.
+274 tests, offline, all passing on Python 3.14.2 (5.4s) and on the system Python 3.9.6 (6.1s), measured 2026-12-25. They cover the difference-in-differences maths on hand-computed examples, bootstrap and Welch interval maths, the null false-positive rate, the minimum-pages rule, lock hashing and change detection, every importer including bad input, every warning, the verdict rule, HTML/Markdown escaping and CSV injection, `exp assign` determinism, exit codes, and that the committed samples match what `exp demo` generates.
 
 ## Files
 

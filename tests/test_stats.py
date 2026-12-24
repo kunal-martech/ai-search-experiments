@@ -182,5 +182,37 @@ class Assign(unittest.TestCase):
             assign(["=cmd", "/b"], 1)
 
 
+class TInterval(unittest.TestCase):
+    def test_t_quantile_known_values(self):
+        self.assertAlmostEqual(stats.t_quantile_975(4), 2.776, places=3)
+        self.assertAlmostEqual(stats.t_quantile_975(10), 2.228, places=3)
+        self.assertAlmostEqual(stats.t_quantile_975(1000), 1.962, places=2)
+
+    def test_t_quantile_interpolates_between_entries(self):
+        v = stats.t_quantile_975(7.5)
+        self.assertTrue(2.306 < v < 2.365)
+        self.assertTrue(stats.t_quantile_975(35) < stats.t_quantile_975(30))
+
+    def test_welch_hand_computed(self):
+        # T = 1,2,3 (mean 2, var 1); C = 0,0,0 (mean 0, var 0): a=1/3, b=0, df=2, t=4.303
+        lo, hi = stats.welch_did([1, 2, 3], [0, 0, 0])
+        half = 4.303 * (1 / 3) ** 0.5
+        self.assertAlmostEqual(lo, 2 - half, places=6)
+        self.assertAlmostEqual(hi, 2 + half, places=6)
+
+    def test_welch_zero_variance(self):
+        self.assertEqual(stats.welch_did([1, 1], [0, 0]), (1.0, 1.0))
+
+    def test_small_arms_use_welch_only(self):
+        T, C = [0.1, 0.2, 0.3, 0.0, 0.1], [0.0, 0.1, -0.1, 0.05, 0.0]
+        self.assertEqual(stats.did_interval(T, C), stats.welch_did(T, C))
+
+    def test_large_arms_use_wider_of_both(self):
+        T = [0.01 * i for i in range(10)]
+        C = [0.01 * (i % 3) for i in range(10)]
+        b, w, d = stats.bootstrap_did(T, C), stats.welch_did(T, C), stats.did_interval(T, C)
+        self.assertEqual(d, (min(b[0], w[0]), max(b[1], w[1])))
+
+
 if __name__ == "__main__":
     unittest.main()

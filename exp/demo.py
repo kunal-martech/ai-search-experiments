@@ -45,10 +45,10 @@ def generate(effect, seed, n_per_day=8, page_trend_sd=0.0006, per_arm=6):
 
 
 SPECS = {
-    "effect": dict(slug="demo-faq-llms-txt", effect=0.12, seed=7, n_per_day=8, per_arm=6, trend_sd=0.0006,
+    "effect": dict(slug="demo-faq-llms-txt", effect=0.12, seed=1, n_per_day=8, per_arm=6, trend_sd=0.0006,
                    hypothesis="Adding an FAQ section and an llms.txt file to guide pages makes AI assistants "
                               "mention Brightwell Cycles more often when asked about those topics."),
-    "null": dict(slug="demo-null-faq-llms-txt", effect=0.0, seed=4, n_per_day=3, per_arm=3, trend_sd=0.002,
+    "null": dict(slug="demo-null-faq-llms-txt", effect=0.0, seed=1, n_per_day=8, per_arm=6, trend_sd=0.0006,
                  hypothesis="Adding an FAQ section and an llms.txt file to guide pages makes AI assistants "
                             "mention Brightwell Cycles more often when asked about those topics."),
 }

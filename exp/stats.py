@@ -1,9 +1,18 @@
 """Small statistics helpers (standard library only)."""
+import math
 import random
 
 BOOTSTRAP_SEED = 20261225
 BOOTSTRAP_ROUNDS = 2000
 LEVEL = 0.95
+BOOTSTRAP_MIN_PAGES = 10  # per arm; below this the Welch t-interval is used
+
+# Two-sided 95% (0.975 quantile) Student t critical values by degrees of freedom.
+_T975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262,
+         10: 2.228, 11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131, 16: 2.120, 17: 2.110,
+         18: 2.101, 19: 2.093, 20: 2.086, 21: 2.080, 22: 2.074, 23: 2.069, 24: 2.064, 25: 2.060,
+         26: 2.056, 27: 2.052, 28: 2.048, 29: 2.045, 30: 2.042, 40: 2.021, 60: 2.000, 120: 1.980}
+_Z975 = 1.960
 
 
 def mean(xs):
@@ -42,6 +51,53 @@ def bootstrap_did(treat_changes, control_changes, seed=BOOTSTRAP_SEED, rounds=BO
         mc = sum(rng.choices(c, k=nc)) / nc
         out.append(mt - mc)
     return percentile_interval(out, level)
+
+
+def t_quantile_975(df):
+    """0.975 quantile of Student's t. Table lookup, linear interpolation in 1/df between entries."""
+    if df < 1:
+        df = 1.0
+    if df in _T975:
+        return _T975[df]
+    keys = sorted(_T975)
+    if df > keys[-1]:
+        lo_k, lo_v, hi_k, hi_v = keys[-1], _T975[keys[-1]], None, _Z975
+    else:
+        lo_k = max(k for k in keys if k < df)
+        hi_k = min(k for k in keys if k > df)
+        lo_v, hi_v = _T975[lo_k], _T975[hi_k]
+    inv_hi = 0.0 if hi_k is None else 1.0 / hi_k
+    frac = (1.0 / lo_k - 1.0 / df) / (1.0 / lo_k - inv_hi)
+    return lo_v + frac * (hi_v - lo_v)
+
+
+def welch_did(treat_changes, control_changes, level=LEVEL):
+    """Welch t-interval for mean(treat) - mean(control) on per-page changes."""
+    if level != 0.95:
+        raise ValueError("only the 95% level is supported")
+    nt, nc = len(treat_changes), len(control_changes)
+    if nt < 2 or nc < 2:
+        raise ValueError("need at least 2 pages per arm")
+    vt = sum((x - mean(treat_changes)) ** 2 for x in treat_changes) / (nt - 1)
+    vc = sum((x - mean(control_changes)) ** 2 for x in control_changes) / (nc - 1)
+    a, b = vt / nt, vc / nc
+    d = did(treat_changes, control_changes)
+    if a + b == 0:
+        return d, d
+    df = (a + b) ** 2 / ((a * a) / (nt - 1) + (b * b) / (nc - 1))
+    half = t_quantile_975(df) * math.sqrt(a + b)
+    return d - half, d + half
+
+
+def did_interval(treat_changes, control_changes, seed=BOOTSTRAP_SEED, rounds=BOOTSTRAP_ROUNDS,
+                 level=LEVEL):
+    """95% interval for the lift. Below BOOTSTRAP_MIN_PAGES pages in an arm: Welch t-interval.
+    At or above it: the wider of the seeded bootstrap and the Welch interval."""
+    w = welch_did(treat_changes, control_changes, level)
+    if min(len(treat_changes), len(control_changes)) < BOOTSTRAP_MIN_PAGES:
+        return w
+    b = bootstrap_did(treat_changes, control_changes, seed=seed, rounds=rounds, level=level)
+    return min(b[0], w[0]), max(b[1], w[1])
 
 
 def slope(xs, ys):

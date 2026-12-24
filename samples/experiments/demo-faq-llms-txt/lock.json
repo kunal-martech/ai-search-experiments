@@ -1,15 +1,15 @@
 {
   "locked_at": "2026-09-02",
-  "sha256": "07be2b63ccfb34709728ee680b977a91b15c68b66cf629b670c86024636df7d6",
+  "sha256": "b8d33502a8259236815b14041d4da401aacac4cfefff8c7b9a067fe25b9896b2",
   "snapshot": {
     "change_description": "Add a 5-question FAQ section to each treatment page and publish an llms.txt listing them. Control pages stay unchanged.",
     "control_pages": [
-      "https://example.com/guides/best-bike-locks",
       "https://example.com/guides/bike-fit-basics",
       "https://example.com/guides/bike-size-chart",
-      "https://example.com/guides/child-bike-seats",
-      "https://example.com/guides/choosing-a-commuter-bike",
-      "https://example.com/guides/pannier-buying-guide"
+      "https://example.com/guides/cargo-bike-basics",
+      "https://example.com/guides/chain-maintenance",
+      "https://example.com/guides/pannier-buying-guide",
+      "https://example.com/guides/tyre-pressure-guide"
     ],
     "decision_rule": {
       "confidence": 0.95,
@@ -25,11 +25,11 @@
     "primary_metric": "mention_rate",
     "start_date": "2026-10-01",
     "treatment_pages": [
-      "https://example.com/guides/cargo-bike-basics",
-      "https://example.com/guides/chain-maintenance",
+      "https://example.com/guides/best-bike-locks",
+      "https://example.com/guides/child-bike-seats",
+      "https://example.com/guides/choosing-a-commuter-bike",
       "https://example.com/guides/e-bike-battery-care",
       "https://example.com/guides/how-to-fix-a-flat",
-      "https://example.com/guides/tyre-pressure-guide",
       "https://example.com/guides/winter-cycling-clothes"
     ]
   }

@@ -49,10 +49,10 @@ class Reports(TmpCase):
     def setUp(self):
         super().setUp()
         self.evil = '<script>alert(1)</script>"><img src=x>'
-        make_exp(self.root, treatment=["/t1", "/t2", "/t3"], control=["/c1", "/c2", "/c3"])
+        make_exp(self.root, treatment=["/t1", "/t2", "/t3", "/t4"], control=["/c1", "/c2", "/c3", "/c4"])
         e = store.load_experiment(self.root, "e1")
-        store.save_observations(self.root, "e1", const_rows("ai_crawler_hits", ["/t1", "/t2", "/t3"], 10, 14)
-                                + const_rows("ai_crawler_hits", ["/c1", "/c2", "/c3"], 10, 11))
+        store.save_observations(self.root, "e1", const_rows("ai_crawler_hits", ["/t1", "/t2", "/t3", "/t4"], 10, 14)
+                                + const_rows("ai_crawler_hits", ["/c1", "/c2", "/c3", "/c4"], 10, 11))
 
     def result(self):
         return analysis.analyze(self.root, "e1")
@@ -170,10 +170,10 @@ class CLI(TmpCase):
     def new(self, slug="e1", extra=()):
         return run("new", slug, "--hypothesis", "FAQ helps", "--metric", "ai_crawler_hits", "--change", "add FAQ",
                    "--start", "2026-10-01", "--mde", "2", "--min-run-days", "7",
-                   "--treatment", "/t1,/t2,/t3", "--control", "/c1,/c2,/c3", *extra, root=self.root)
+                   "--treatment", "/t1,/t2,/t3,/t4", "--control", "/c1,/c2,/c3,/c4", *extra, root=self.root)
 
     def data(self, post_t=14):
-        rows = const_rows("ai_crawler_hits", ["/t1", "/t2", "/t3"], 10, post_t) + const_rows("ai_crawler_hits", ["/c1", "/c2", "/c3"], 10, 11)
+        rows = const_rows("ai_crawler_hits", ["/t1", "/t2", "/t3", "/t4"], 10, post_t) + const_rows("ai_crawler_hits", ["/c1", "/c2", "/c3", "/c4"], 10, 11)
         store.save_observations(self.root, "e1", rows)
 
     def test_new_creates_file(self):
@@ -358,7 +358,7 @@ class Demo(TmpCase):
         r1 = analysis.analyze(self.root, "demo-faq-llms-txt")
         r2 = analysis.analyze(self.root, "demo-null-faq-llms-txt")
         self.assertEqual(r1["verdict"], "ship")
-        self.assertEqual(r2["verdict"], "inconclusive")
+        self.assertEqual(r2["verdict"], "don't ship")  # seed 1, not picked
         self.assertEqual(r1["warnings"], [])
         self.assertEqual(r2["warnings"], [])
 

@@ -1,4 +1,4 @@
-"""The committed samples must match what `exp demo` produces, and the null demo's behaviour across seeds is pinned."""
+"""The committed samples must match what `exp demo` produces, and the null false-positive rate is pinned."""
 import collections
 import os
 import tempfile
@@ -27,21 +27,33 @@ class Samples(unittest.TestCase):
         self.assertIn("demo-null-faq-llms-txt", text)
         self.assertIn("SYNTHETIC", text)
 
-    def test_null_demo_across_seeds_30(self):
-        # README quotes these counts: with a true effect of 0 and 3 pages per arm, the rule is
-        # right about as often as it is wrong; 3 of 30 draws even say "ship" (false positives).
-        saved = dict(demo.SPECS["null"])
+    def _verdicts(self, which, seeds, **over):
+        saved = dict(demo.SPECS[which])
         counts = collections.Counter()
         try:
-            for seed in range(1, 31):
-                demo.SPECS["null"]["seed"] = seed
+            demo.SPECS[which].update(over)
+            for seed in seeds:
+                demo.SPECS[which]["seed"] = seed
                 with tempfile.TemporaryDirectory() as tmp:
-                    slug = demo.build(tmp, "null")
+                    slug = demo.build(tmp, which)
                     counts[analysis.analyze(tmp, slug)["verdict"]] += 1
         finally:
-            demo.SPECS["null"].update(saved)
-        self.assertEqual(dict(counts), {"don't ship": 14, "inconclusive": 13, "ship": 3})
+            demo.SPECS[which].clear()
+            demo.SPECS[which].update(saved)
+        return counts
 
+    def test_null_false_positive_rate_at_6_pages(self):
+        # True effect 0, 6 + 6 pages, seeds 1..200 (not picked). README quotes these counts.
+        counts = self._verdicts("null", range(1, 201))
+        self.assertEqual(sum(counts.values()), 200)
+        self.assertLessEqual(counts["ship"] / 200, 0.07)
+        self.assertEqual(dict(counts), {"don't ship": 159, "inconclusive": 40, "ship": 1})
+
+    def test_ship_refused_below_4_pages(self):
+        # A real +30 point effect with 3 + 3 pages must never say "ship".
+        counts = self._verdicts("effect", range(1, 9), effect=0.30, per_arm=3)
+        self.assertEqual(counts["ship"], 0)
+        self.assertGreater(counts["inconclusive (too few pages)"], 0)
 
 if __name__ == "__main__":
     unittest.main()
