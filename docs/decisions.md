@@ -70,4 +70,4 @@ Seven product and technical decisions behind this tool. Each one lists the probl
 - **Why:** The user runs `python3 -m exp demo` with nothing to install. The report opens anywhere.
 - **Trade-off accepted:** The t quantiles are interpolated from a table, not computed exactly. The maths is hand-written, so tests check it against hand-computed examples. There are no hosting, accounts, dashboards or scheduling.
 - **How we'd measure it (proposed):** Time from install to first imported real data. Count of issues about install or Python version.
-- **Evidence:** README line 6 ("Python 3.9+, no dependencies") and "Quick start". `docs/product-notes.md` ("Out of scope"). Tests `test_welch_hand_computed` and `test_did_hand_computed` in `tests/test_stats.py`. The README reports 301 tests passing on Python 3.14.2 and 3.9.6.
+- **Evidence:** README line 6 ("Python 3.9+, no dependencies") and "Quick start". `docs/product-notes.md` ("Out of scope"). Tests `test_welch_hand_computed` and `test_did_hand_computed` in `tests/test_stats.py`. The README reports 312 tests passing on Python 3.14.2 and 3.9.6.
