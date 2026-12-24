@@ -200,6 +200,6 @@ python3 -m unittest discover -s tests -t .
 ## Files
 
 `exp/` code, `tests/`, `samples/experiments/` committed SYNTHETIC reports, `docs/experiment-log.md`,
-[docs/product-notes.md](docs/product-notes.md). Your own experiments go in `./experiments/` (git-ignored).
+[docs/product-notes.md](docs/product-notes.md), [docs/decisions.md](docs/decisions.md). Your own experiments go in `./experiments/` (git-ignored).
 
 MIT License, Copyright (c) 2026 Kunal Yadav.
