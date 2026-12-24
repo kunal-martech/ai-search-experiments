@@ -1,0 +1,5 @@
+.work/
+__pycache__/
+*.pyc
+/experiments/
+.DS_Store

@@ -1,0 +1,7 @@
+page,arm,before,after,change,days_before,days_after,included
+https://example.com/guides/e-bike-battery-care,treatment,0.130952,0.261905,0.130952,28,28,yes
+https://example.com/guides/how-to-fix-a-flat,treatment,0.261905,0.107143,-0.154762,28,28,yes
+https://example.com/guides/winter-cycling-clothes,treatment,0.190476,0.214286,0.02381,28,28,yes
+https://example.com/guides/best-bike-locks,control,0.238095,0.166667,-0.071429,28,28,yes
+https://example.com/guides/bike-size-chart,control,0.202381,0.119048,-0.083333,28,28,yes
+https://example.com/guides/choosing-a-commuter-bike,control,0.130952,0.238095,0.107143,28,28,yes
