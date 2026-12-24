@@ -5,6 +5,7 @@ import glob
 import io
 import json
 import os
+import re
 
 from .store import (ExpError, check_page, make_obs, page_key, parse_date, parse_observations)
 
@@ -13,7 +14,24 @@ AI_BOTS = (
     "PerplexityBot", "Perplexity-User", "Google-Extended", "Meta-ExternalAgent",
     "Meta-ExternalFetcher", "CCBot", "Bytespider",
 )
-AI_REFERRER_WORDS = ("chatgpt", "openai", "perplexity", "gemini", "copilot", "claude.ai", "claude")
+AI_REFERRER_WORDS = ("chatgpt", "openai", "perplexity", "gemini", "copilot", "claude")
+AI_REFERRER_DOMAINS = ("chatgpt.com", "openai.com", "perplexity.ai", "gemini.google.com",
+                       "copilot.microsoft.com", "claude.ai")
+PRE_DAYS = 28  # pre-period the analysis and demo use
+COUNT_METRICS = ("ai_crawler_hits", "clicks_from_ai_referrers")
+VERIFIED_VALUES = ("verified", "true", "yes", "1", "y")
+
+
+def is_ai_source(src):
+    """Match an AI referrer by domain (exact or subdomain) or by whole token, never by substring."""
+    s = re.sub(r"^[a-z]+://", "", src.strip().lower()).split("/")[0]
+    if "." in s and " " not in s:
+        return any(s == d or s.endswith("." + d) for d in AI_REFERRER_DOMAINS)
+    return any(t in AI_REFERRER_WORDS for t in re.split(r"[^a-z0-9]+", s))
+
+
+def _number(v):
+    return float(str(v).strip().replace(",", ""))
 MAX_FILE_BYTES = 50 * 1024 * 1024
 
 
@@ -51,24 +69,31 @@ def import_observations(path):
 def import_ga4(path):
     """GA4 export: date,page,source,sessions. Sessions from AI referrers are summed per day and page."""
     text = read_text(path)
+    lines = text.splitlines(True)
+    skip = 0
+    while skip < len(lines) and (lines[skip].lstrip().startswith("#") or not lines[skip].strip()):
+        skip += 1
+    text = "".join(lines[skip:])
     rd, names = _dictreader(text, None, "GA4 CSV")
     need = ["date", "page", "source", "sessions"]
     miss = [c for c in need if c not in names]
     if miss:
         raise ExpError("GA4 CSV needs columns date,page,source,sessions; missing: " + ", ".join(miss))
     sums, skipped = {}, 0
-    for i, r in enumerate(rd, start=2):
+    for i, r in enumerate(rd, start=2 + skip):
+        if None in r:
+            raise ExpError("line %d: row has more fields than the header (%d)" % (i, len(names)))
         r = {(k or "").strip().lower(): v for k, v in r.items()}
         src = (r.get("source") or "").strip().lower()
         try:
-            sessions = float(r.get("sessions"))
+            sessions = _number(r.get("sessions"))
             if sessions < 0 or sessions != sessions:
                 raise ValueError
         except (TypeError, ValueError):
             raise ExpError("line %d: sessions is not a non-negative number: %r" % (i, str(r.get("sessions"))[:40]))
         d = parse_date(r.get("date"), "line %d date" % i)
-        page = check_page(r.get("page") or "")
-        if not any(w in src for w in AI_REFERRER_WORDS):
+        page = page_key(check_page(r.get("page") or ""))
+        if not is_ai_source(src):
             skipped += 1
             continue
         k = (d, page)
@@ -97,6 +122,7 @@ def import_crawler(path, date=None, bots=None):
         raise ExpError("crawler CSV has no date column; pass --date YYYY-MM-DD (for top_pages.csv "
                        "from one day of logs)")
     fixed = parse_date(date, "--date") if date else None
+    vcol = next((c for c in ("verified", "verification", "verdict") if c in names), None)
     if bots is None:
         allow = {b.lower() for b in AI_BOTS}
     elif bots == ["all"]:
@@ -105,24 +131,35 @@ def import_crawler(path, date=None, bots=None):
         allow = {b.strip().lower() for b in bots if b.strip()}
         if not allow:
             raise ExpError("--bots is empty")
-    sums, skipped = {}, 0
+    sums, skipped, unver = {}, 0, 0
     for i, r in enumerate(rd, start=2):
+        if None in r:
+            raise ExpError("line %d: row has more fields than the header (%d)" % (i, len(names)))
         r = {(k or "").strip().lower(): v for k, v in r.items()}
         bot = (r.get("bot") or "").strip()
         if allow is not None and "bot" in names and bot.lower() not in allow:
             skipped += 1
             continue
+        if vcol and (r.get(vcol) or "").strip().lower() not in VERIFIED_VALUES:
+            unver += 1
+            continue
         try:
-            hits = float(r.get("hits"))
+            hits = _number(r.get("hits"))
             if hits < 0 or hits != hits or hits != int(hits):
                 raise ValueError
         except (TypeError, ValueError):
             raise ExpError("line %d: hits is not a whole number of at least 0: %r" % (i, str(r.get("hits"))[:40]))
         d = fixed if fixed else parse_date(r.get("date"), "line %d date" % i)
-        page = check_page(r.get(pcol) or "")
+        page = page_key(check_page(r.get(pcol) or ""))
         sums[(d, page)] = sums.get((d, page), 0.0) + hits
     rows = [make_obs(d, p, "ai_crawler_hits", v) for (d, p), v in sums.items()]
     notes = ["ignored %d row(s) from bots outside the AI list" % skipped] if skipped else []
+    if vcol:
+        if unver:
+            notes.append("excluded %d unverified or spoofed row(s) (column %s)" % (unver, vcol))
+    else:
+        notes.append("WARNING: no verification column (the analyzer's top_pages.csv has none), so hits "
+                     "include unverified and possibly spoofed crawler visits")
     return rows, notes
 
 
@@ -181,7 +218,7 @@ def import_brand_tracker(paths, qmap_path, allow_mock=False, allow_low_quality=F
                 unmapped.add(q)
                 continue
             a = s.get("analysis") or {}
-            cell = agg.setdefault((d, qmap[q]), [0, 0, 0])
+            cell = agg.setdefault((d, page_key(qmap[q])), [0, 0, 0])
             cell[0] += 1
             cell[1] += 1 if a.get("brand_mentioned") else 0
             cell[2] += 1 if a.get("cited") else 0
@@ -201,24 +238,38 @@ def restrict_to_experiment(rows, exp):
     canon = {}
     for p in list(exp.get("treatment_pages", [])) + list(exp.get("control_pages", [])):
         canon[page_key(p)] = p
-    out, ignored = [], 0
+    acc, order, ignored = {}, [], 0
     for d, p, m, v, n in rows:
         k = page_key(p)
-        if k in canon:
-            out.append((d, canon[k], m, v, n))
-        else:
+        if k not in canon:
             ignored += 1
-    return out, ignored
+            continue
+        key = (d, k, m)
+        if key not in acc:
+            order.append(key)
+            acc[key] = (d, canon[k], m, v, n)
+        elif m in COUNT_METRICS:
+            o = acc[key]
+            acc[key] = (d, o[1], m, o[3] + v, o[4])
+        elif n and acc[key][4]:
+            o = acc[key]
+            tot = o[4] + n
+            acc[key] = (d, o[1], m, (o[3] * o[4] + v * n) / tot, tot)
+        else:
+            acc[key] = (d, canon[k], m, v, n)
+    return [acc[k] for k in order], ignored
 
 
 def zero_fill(rows, exp, metric):
     """Absent rows in exports mean zero activity: fill zeros for every experiment page on every day
-    between the file's first and last date."""
+    from PRE_DAYS before the start date (or the file's first date, if earlier) to the last date seen."""
     mine = [r for r in rows if r[2] == metric]
     if not mine:
         return rows
     lo = min(r[0] for r in mine)
     hi = max(r[0] for r in mine)
+    if exp.get("start_date"):
+        lo = min(lo, parse_date(exp["start_date"], "start_date") - dt.timedelta(days=PRE_DAYS))
     have = {(r[0], page_key(r[1])) for r in mine}
     out = list(rows)
     pages = list(exp.get("treatment_pages", [])) + list(exp.get("control_pages", []))

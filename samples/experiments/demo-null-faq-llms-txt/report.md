@@ -21,9 +21,9 @@ Don't ship. Treatment lift minus control lift is -1.6 percentage points (95% int
 - Hypothesis: Adding an FAQ section and an llms.txt file to guide pages makes AI assistants mention Brightwell Cycles more often when asked about those topics.
 - Change: Add a 5-question FAQ section to each treatment page and publish an llms.txt listing them. Control pages stay unchanged.
 - Start date: 2026-10-01, minimum run 28 days, minimum detectable effect 10.0 percentage points
-- Decision rule: Ship if the treatment's lift beats control's by at least 8.0 percentage points with the 95% interval excluding 0. Don't ship if the interval's upper end is below 8.0. Otherwise inconclusive.
+- Decision rule: Ship if the treatment's lift beats control's by at least 8.0 percentage points and the lower end of the 95% interval is above 0 (the whole interval need not clear 8.0). Don't ship if the interval's upper end is below 8.0. Otherwise inconclusive.
 - Guardrail metrics: ai\_crawler\_hits
-- Lock: locked, SHA-256 `b8d33502a8259236815b14041d4da401aacac4cfefff8c7b9a067fe25b9896b2`, locked on 2026-09-02
+- Lock: locked, SHA-256 `c67143ee8663170d4a76c2c34fefd20f744aacc6a310dbeea416d0d7e37becfc`, locked on 2026-09-02
 
 ## Warnings
 

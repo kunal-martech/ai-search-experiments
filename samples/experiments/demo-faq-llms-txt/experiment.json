@@ -12,7 +12,7 @@
   "decision_rule": {
     "confidence": 0.95,
     "ship_if_lift_at_least": 0.08,
-    "text": "Ship if the treatment's lift beats control's by at least 8.0 percentage points with the 95% interval excluding 0. Don't ship if the interval's upper end is below 8.0. Otherwise inconclusive."
+    "text": "Ship if the treatment's lift beats control's by at least 8.0 percentage points and the lower end of the 95% interval is above 0 (the whole interval need not clear 8.0). Don't ship if the interval's upper end is below 8.0. Otherwise inconclusive."
   },
   "guardrail_metrics": [
     "ai_crawler_hits"

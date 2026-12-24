@@ -243,7 +243,7 @@ class Restrict(TmpCase):
         exp = make_exp(self.root, treatment=["/t1"], control=["/c1", "/c2", "/c3"])
         rows = [(d("2026-10-01"), "/t1", "ai_crawler_hits", 4.0, None), (d("2026-10-03"), "/t1", "ai_crawler_hits", 2.0, None)]
         out = importers.zero_fill(rows, exp, "ai_crawler_hits")
-        self.assertEqual(len(out), 3 * 4 - 0)  # 3 days x 4 pages
+        self.assertEqual(len(out), 31 * 4)  # 28 pre-days + start through last date = 31 days x 4 pages
         self.assertEqual(sum(r[3] for r in out), 6.0)
 
     def test_zero_fill_empty(self):
@@ -261,7 +261,7 @@ class ImportCLI(TmpCase):
         code, out, err = run("import", "e1", "ga4", p, root=self.root)
         self.assertEqual(code, 0, err)
         self.assertIn("ignored 1 row(s) for pages not in the experiment", out)
-        self.assertIn("12 total", out)  # 2 days x 6 pages
+        self.assertIn("180 total", out)  # 30 days (28 pre-days before start through last date) x 6 pages
 
     def test_no_zero_fill(self):
         p = self.write("g.csv", "date,page,source,sessions\n2026-10-01,/t1,chatgpt.com,3\n")

@@ -4,6 +4,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import math
 import os
 import re
 from urllib.parse import urlparse
@@ -98,9 +99,9 @@ def prereg_hash(exp):
 def default_rule_text(threshold, metric):
     unit = "percentage points" if is_rate(metric) else "per page per day"
     amount = ("%.1f" % (threshold * 100)) if is_rate(metric) else ("%g" % threshold)
-    return ("Ship if the treatment's lift beats control's by at least %s %s with the 95%% interval "
-            "excluding 0. Don't ship if the interval's upper end is below %s. Otherwise inconclusive."
-            % (amount, unit, amount))
+    return ("Ship if the treatment's lift beats control's by at least %s %s and the lower end of the 95%% "
+            "interval is above 0 (the whole interval need not clear %s). Don't ship if the interval's upper "
+            "end is below %s. Otherwise inconclusive." % (amount, unit, amount, amount))
 
 
 def validate(exp, complete=False):
@@ -118,12 +119,18 @@ def validate(exp, complete=False):
         raise ExpError("min_run_days must be a whole number of at least 1")
     for f in ("mde",):
         v = exp.get(f)
-        if not isinstance(v, (int, float)) or isinstance(v, bool) or v <= 0:
-            raise ExpError("%s must be a number above 0" % f)
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or v <= 0:
+            raise ExpError("%s must be a finite number above 0" % f)
+        if is_rate(exp["primary_metric"]) and v > 1:
+            raise ExpError("%s is a rate metric, so %s must be at most 1 (0.10 = 10 points), got %g"
+                           % (exp["primary_metric"], f, v))
     rule = exp.get("decision_rule")
-    if not isinstance(rule, dict) or not isinstance(rule.get("ship_if_lift_at_least"), (int, float)) \
-            or isinstance(rule.get("ship_if_lift_at_least"), bool) or rule["ship_if_lift_at_least"] < 0:
-        raise ExpError("decision_rule.ship_if_lift_at_least must be a number of at least 0")
+    thr = rule.get("ship_if_lift_at_least") if isinstance(rule, dict) else None
+    if not isinstance(thr, (int, float)) or isinstance(thr, bool) or not math.isfinite(thr) or thr < 0:
+        raise ExpError("decision_rule.ship_if_lift_at_least must be a finite number of at least 0")
+    if is_rate(exp["primary_metric"]) and thr > 1:
+        raise ExpError("%s is a rate metric, so the ship threshold must be at most 1 (0.10 = 10 points), "
+                       "got %g" % (exp["primary_metric"], thr))
     t = [check_page(p) for p in exp.get("treatment_pages", [])]
     c = [check_page(p) for p in exp.get("control_pages", [])]
     tk = [page_key(p) for p in t]
@@ -214,12 +221,71 @@ def load_lock(root, slug):
     return lk
 
 
-def lock_experiment(root, slug, on=None):
+LOCK_LOG = "lock-log.jsonl"
+
+
+def lock_log_path(root):
+    return os.path.join(root, LOCK_LOG)
+
+
+def read_lock_log(root):
+    """Return the log entries (list of dicts); a missing log is empty, bad lines raise ExpError."""
+    p = lock_log_path(root)
+    if not os.path.exists(p):
+        return []
+    out = []
+    with open(p, encoding="utf-8") as f:
+        for i, line in enumerate(f, start=1):
+            if not line.strip():
+                continue
+            try:
+                o = json.loads(line)
+            except ValueError:
+                raise ExpError("%s line %d is not valid JSON" % (LOCK_LOG, i))
+            if isinstance(o, dict):
+                out.append(o)
+    return out
+
+
+def _append_lock_log(root, entry):
+    os.makedirs(root, exist_ok=True)
+    with open(lock_log_path(root), "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, sort_keys=True, ensure_ascii=True) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def lock_integrity_warnings(root, slug, lk):
+    """Compare lock.json with the append-only log; return a list of warning strings."""
+    entries = [e for e in read_lock_log(root) if e.get("slug") == slug]
+    if not entries:
+        return []
+    first = entries[0]
+    if lk is None:
+        return ["lock file missing; was locked on %s with hash %s" % (first.get("locked_at"), first.get("sha256"))]
+    if lk.get("sha256") not in (first.get("sha256"), entries[-1].get("sha256")):
+        return ["lock.json was edited (its hash differs from the first entry in %s)" % LOCK_LOG]
+    return []
+
+
+def lock_experiment(root, slug, on=None, force=False):
     exp = load_experiment(root, slug)
     validate(exp, complete=True)
-    if load_lock(root, slug):
+    logged = [e for e in read_lock_log(root) if e.get("slug") == slug]
+    if load_lock(root, slug) and not force:
         raise ExpError("already locked; a locked pre-registration cannot be re-locked")
+    if logged and not force and not exp.get("synthetic"):
+        raise ExpError("%s was already locked on %s (hash %s, see %s); lock.json may have been deleted. "
+                       "Re-locking needs --force and is recorded as a relock."
+                       % (slug, logged[0].get("locked_at"), logged[0].get("sha256"), LOCK_LOG))
+    override = on is None and bool(os.environ.get("EXP_TODAY"))
     lk = {"sha256": prereg_hash(exp), "locked_at": (on or today()).isoformat(), "snapshot": locked_view(exp)}
+    entry = {"slug": slug, "sha256": lk["sha256"], "locked_at": lk["locked_at"]}
+    if override:
+        lk["clock_override"] = entry["clock_override"] = True
+    if logged:
+        entry["relock"] = True
+    _append_lock_log(root, entry)
     _write_json(os.path.join(exp_dir(root, slug), "lock.json"), lk)
     return lk
 

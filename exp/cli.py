@@ -59,6 +59,7 @@ def build_parser():
 
     k = sub.add_parser("lock", help="freeze the pre-registration with a SHA-256")
     k.add_argument("slug")
+    k.add_argument("--force", action="store_true", help="re-lock a slug already in the lock log (recorded as relock)")
 
     i = sub.add_parser("import", help="add observations")
     i.add_argument("slug")
@@ -125,8 +126,11 @@ def cmd_assign(a):
 
 
 def cmd_lock(a):
-    lk = store.lock_experiment(a.root, a.slug)
+    lk = store.lock_experiment(a.root, a.slug, force=a.force)
     print("locked %s on %s\nsha256 %s" % (a.slug, lk["locked_at"], lk["sha256"]))
+    if lk.get("clock_override"):
+        print("warning: EXP_TODAY is set; the lock date is a clock override and is marked as such")
+    print("Save this hash outside this folder (e.g. commit it or email it) so later edits can be proven.")
     return EXIT_OK
 
 
@@ -175,8 +179,17 @@ def _result_json(r):
     return json.dumps(r, indent=2, default=conv, sort_keys=True)
 
 
+def _warn_lock_log(root, slug):
+    try:
+        for w in store.lock_integrity_warnings(root, slug, store.load_lock(root, slug)):
+            print("warning [lock_log] %s: %s" % (slug, w), file=sys.stderr)
+    except ExpError as e:
+        print("warning [lock_log] %s: %s" % (slug, e), file=sys.stderr)
+
+
 def cmd_analyze(a):
     r = analysis.analyze(a.root, a.slug)
+    _warn_lock_log(a.root, a.slug)
     if not a.no_write:
         report.write_reports(a.root, r)
         with open(os.path.join(store.exp_dir(a.root, a.slug), "result.json"), "w", encoding="utf-8") as f:
@@ -216,6 +229,8 @@ def cmd_list(a):
         print("no experiments in %s" % os.path.join(a.root, "experiments"))
     else:
         print(report.list_table(res))
+        for s_, _r, _e in res:
+            _warn_lock_log(a.root, s_)
     return EXIT_OK
 
 
@@ -232,6 +247,10 @@ def cmd_log(a):
 
 def cmd_demo(a):
     which = [a.only] if a.only else ["effect", "null"]
+    for w in which:
+        d = store.exp_dir(a.root, demo.SPECS[w]["slug"])
+        if os.path.exists(d):
+            raise ExpError("demo experiment already exists: %s. Use a fresh --root or delete that folder first." % d)
     print(report.SYNTH_NOTE)
     for w in which:
         slug = demo.build(a.root, w)
@@ -257,3 +276,6 @@ def main(argv=None):
         return e.code if isinstance(e.code, int) else EXIT_OK
     except BrokenPipeError:
         return EXIT_OK
+    except (OSError, ValueError) as e:  # ValueError covers UnicodeDecodeError and json.JSONDecodeError
+        print("error: %s" % e, file=sys.stderr)
+        return EXIT_BAD

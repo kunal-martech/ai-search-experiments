@@ -298,10 +298,10 @@ def _explain(verdict, why, did_v, ci, threshold, metric):
                 "verdict is refused with fewer than %d pages in an arm; the interval is too unreliable. "
                 "Add pages." % MIN_PAGES_SHIP)
     if verdict == "ship":
-        return ("Ship. " + est + " The pre-registered rule asked for at least %s with an interval "
-                "excluding 0, and both hold." % thr)
+        return ("Ship. " + est + " The pre-registered rule asked for a lift of at least %s with the "
+                "interval's lower end above 0, and both hold (the whole interval need not clear the target)." % thr)
     if verdict == "don't ship":
         return ("Don't ship. " + est + " Even the top of the interval is below the %s the rule "
                 "required, so the change is unlikely to reach the target." % thr)
-    return ("Inconclusive. " + est + " The rule needed at least %s with an interval excluding 0, "
+    return ("Inconclusive. " + est + " The rule needed a lift of at least %s with the interval's lower end above 0, "
             "and the data neither meets that nor rules it out. More pages or more days may help." % thr)

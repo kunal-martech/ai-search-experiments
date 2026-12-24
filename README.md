@@ -81,7 +81,7 @@ why it was replaced for small samples.
    changed after lock). `python3 -m exp log` rebuilds `docs/experiment-log.md`.
 
 The decision rule written by `exp new` reads: "Ship if the treatment's lift beats control's by at least X
-with the 95% interval excluding 0. Don't ship if the interval's upper end is below X. Otherwise
+and the lower end of the 95% interval is above 0 (the whole interval need not clear X). Don't ship if the interval's upper end is below X. Otherwise
 inconclusive."
 
 ## Feeding it data
@@ -89,7 +89,9 @@ inconclusive."
 Every observation is one row: **date, page, metric, value, n**. `n` is the number of answers behind a
 rate and is optional (rates then count as n = 1). Import with
 `python3 -m exp import <slug> <kind> FILE...`. Rows for pages that are not in the experiment are ignored
-and counted. Re-importing the same date, page and metric replaces the earlier row.
+and counted. Re-importing the same date, page and metric replaces the earlier row. Within one import, variants of the same page (`/a`, `/a/`, `/a?utm_source=x`) and repeated rows across files are added together, not overwritten.
+
+Not sure which metric fits your change? See [Choosing a metric](docs/choosing-a-metric.md).
 
 **Plain file** (`observations`): CSV or JSONL (`.jsonl`).
 ```
@@ -189,7 +191,7 @@ guardrail got worse; not locked; locked after the start date; changed after lock
 python3 -m unittest discover -s tests -t .
 ```
 
-274 tests, offline, all passing on Python 3.14.2 (5.4s) and on the system Python 3.9.6 (6.1s), measured 2026-12-25. They cover the difference-in-differences maths on hand-computed examples, bootstrap and Welch interval maths, the null false-positive rate, the minimum-pages rule, lock hashing and change detection, every importer including bad input, every warning, the verdict rule, HTML/Markdown escaping and CSV injection, `exp assign` determinism, exit codes, and that the committed samples match what `exp demo` generates.
+301 tests, offline, all passing on Python 3.14.2 (5.1s) and on the system Python 3.9.6 (8.9s), measured 2026-12-25. They cover the difference-in-differences maths on hand-computed examples, bootstrap and Welch interval maths, the null false-positive rate, the minimum-pages rule, lock hashing and change detection, every importer including bad input, every warning, the verdict rule, HTML/Markdown escaping and CSV injection, `exp assign` determinism, exit codes, and that the committed samples match what `exp demo` generates.
 
 ## Files
 

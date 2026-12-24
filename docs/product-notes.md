@@ -52,6 +52,6 @@ These are suggestions for judging whether the tool works for its users. No data 
 
 ## Open questions
 
-- Is "at least X with an interval excluding 0" the rule people want, or do they want a cost-benefit rule?
+- Is "at least X with the interval's lower end above 0" the rule people want, or do they want a cost-benefit rule?
 - Do users have 6+ comparable pages, or is page-level design too demanding for small sites?
 - Would a per-question design (instead of per-page) fit the brand tracker better?
