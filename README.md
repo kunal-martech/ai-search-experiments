@@ -35,6 +35,10 @@ Open `experiments/demo-faq-llms-txt/report.html` in a browser. The committed cop
 [samples/experiments](samples/experiments) (Markdown and HTML), and
 [docs/experiment-log.md](docs/experiment-log.md) is the generated learning log.
 
+![Sample report: ship verdict with interval](docs/report.png)
+
+*Sample report. All data shown is synthetic.*
+
 | Demo (SYNTHETIC) | True effect put into the data | Lift (treatment minus control) | 95% interval | Verdict |
 | --- | --- | --- | --- | --- |
 | demo-faq-llms-txt (6 + 6 pages) | +12 points | +10.6 points | +5.5 to +15.6 | ship |
