@@ -260,23 +260,29 @@ def restrict_to_experiment(rows, exp):
     return [acc[k] for k in order], ignored
 
 
-def zero_fill(rows, exp, metric):
+def zero_fill(rows, exp, metric, only_date=None, skip_keys=()):
     """Absent rows in exports mean zero activity: fill zeros for every experiment page on every day
-    from PRE_DAYS before the start date (or the file's first date, if earlier) to the last date seen."""
+    from PRE_DAYS before the start date (or the file's first date, if earlier) to the last date seen.
+    only_date: fill just that day (used with --date). skip_keys: (date, page_key, metric) triples that
+    already exist in the store; a filled zero is never produced for them, so it cannot replace data."""
     mine = [r for r in rows if r[2] == metric]
     if not mine:
         return rows
     lo = min(r[0] for r in mine)
     hi = max(r[0] for r in mine)
-    if exp.get("start_date"):
+    if only_date is not None:
+        lo = hi = only_date
+    elif exp.get("start_date"):
         lo = min(lo, parse_date(exp["start_date"], "start_date") - dt.timedelta(days=PRE_DAYS))
     have = {(r[0], page_key(r[1])) for r in mine}
+    skip = set(skip_keys)
     out = list(rows)
     pages = list(exp.get("treatment_pages", [])) + list(exp.get("control_pages", []))
     d = lo
     while d <= hi:
         for p in pages:
-            if (d, page_key(p)) not in have:
+            k = page_key(p)
+            if (d, k) not in have and (d, k, metric) not in skip:
                 out.append((d, p, metric, 0.0, None))
         d += dt.timedelta(days=1)
     return out

@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from exp import analysis, demo
+from exp import analysis, demo, stats
 from tests.helpers import run
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,6 +48,24 @@ class Samples(unittest.TestCase):
         self.assertEqual(sum(counts.values()), 200)
         self.assertLessEqual(counts["ship"] / 200, 0.07)
         self.assertEqual(dict(counts), {"don't ship": 159, "inconclusive": 40, "ship": 1})
+
+    def test_false_ship_rate_threshold_zero_6_pages(self):
+        # No threshold margin: the false "ship" rate is the interval's one-sided miss rate (~2.5% by design).
+        saved = demo.PAGES
+        demo.PAGES = ["https://example.com/p%d" % i for i in range(40)]
+        try:
+            ships = n = 0
+            for seed in range(1, 301):
+                t, c, rows = demo.generate(0.0, seed, n_per_day=8, per_arm=6, page_trend_sd=0.0006)
+                r = analysis.analyze_metric(rows, "mention_rate", t, c, demo.START, stats.BOOTSTRAP_SEED)
+                lo, hi = r["ci"]
+                ships += analysis.decide(r["did"], (lo, hi), 0.0, [])[0] == "ship"
+                n += 1
+        finally:
+            demo.PAGES = saved
+        self.assertEqual(n, 300)
+        self.assertLessEqual(ships / n, 0.05)
+        self.assertEqual(ships, 8)  # 2.7% measured
 
     def test_ship_refused_below_4_pages(self):
         # A real +30 point effect with 3 + 3 pages must never say "ship".

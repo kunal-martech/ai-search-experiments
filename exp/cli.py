@@ -105,6 +105,10 @@ def cmd_new(a):
     if os.path.exists(path):
         raise ExpError("experiment already exists: " + a.slug)
     store.save_experiment(a.root, exp)
+    hosts = store.experiment_hosts(exp)
+    if len(hosts) > 1:
+        print("warning: pages span %d hosts (%s); matching ignores the host, so same paths on different "
+              "hosts count as one page" % (len(hosts), ", ".join(hosts)), file=sys.stderr)
     print("created %s (not locked). Next: exp assign / exp lock %s" % (path, a.slug))
     return EXIT_OK
 
@@ -162,7 +166,10 @@ def cmd_import(a):
         raise ExpError("no rows matched the experiment's pages; nothing imported")
     if a.kind in ("ga4", "crawler") and not a.no_zero_fill:
         metric = rows[0][2]
-        rows = importers.zero_fill(rows, exp, metric)
+        existing = store.load_observations(a.root, a.slug)
+        skip = {(r[0], store.page_key(r[1]), r[2]) for r in existing}
+        only = store.parse_date(a.date, "--date") if a.kind == "crawler" and a.date else None
+        rows = importers.zero_fill(rows, exp, metric, only_date=only, skip_keys=skip)
     merged, replaced = store.merge_observations(store.load_observations(a.root, a.slug), rows)
     store.save_observations(a.root, a.slug, merged)
     print("imported %d row(s) (%d replaced existing); %d total" % (len(rows), replaced, len(merged)))

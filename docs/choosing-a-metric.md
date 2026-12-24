@@ -64,7 +64,7 @@ Notes:
 - The tool refuses "ship" below 4 pages per arm. Below 3 it forces "inconclusive".
 - Small numbers give wide intervals. A wide interval means "we can't tell", not "no effect".
 - Rule of thumb for the pre-period: collect at least 28 days before the start, and make it about as long as the after-period. If you plan 4 weeks after, collect 4 weeks before. The tool needs 3 or more pre-days to check trends.
-- False-positive rate at 6 pages per arm: 1 of 200 simulated no-effect experiments said "ship" (0.5%)
+- False-positive rate: about 2.5% by design (the interval's lower bound); measured 2.7% at 6 pages per arm with no threshold margin; 1 of 200 (0.5%) in the demo setup, because the 8-point threshold adds margin
 
 ## What this tool can't tell you
 

@@ -2,7 +2,7 @@
 import datetime as dt
 
 from . import stats
-from .store import (ExpError, is_rate, load_experiment, load_lock, load_observations, lock_status,
+from .store import (ExpError, experiment_hosts, is_rate, load_experiment, load_lock, load_observations, lock_status,
                     page_key, parse_date, today)
 
 MIN_PAGES = 3
@@ -158,6 +158,10 @@ def analyze(root, slug):
     def warn(code, msg):
         warnings.append({"code": code, "message": msg})
 
+    hosts = experiment_hosts(cfg)
+    if len(hosts) > 1:
+        warn("multiple_hosts", "Pages span %d hosts (%s). Rows are matched by path only, so the same path "
+                               "on two hosts counts as one page." % (len(hosts), ", ".join(hosts)))
     if state == "not locked":
         warn("not_locked", "Pre-registration is not locked. Run `exp lock` before data arrives; "
                            "until then the verdict is provisional.")

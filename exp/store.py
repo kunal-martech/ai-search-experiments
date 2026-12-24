@@ -47,18 +47,48 @@ def is_rate(metric):
     return metric in RATE_METRICS
 
 
+_HOST_RE = re.compile(r"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?(?=/|$)")
+_FILE_EXT = {"html", "htm", "php", "asp", "aspx", "pdf", "txt", "xml", "json", "csv", "md", "js", "css"}
+
+
+def _schemeless_host(p):
+    """Leading host-like segment of a page with no scheme and no leading slash, else None."""
+    m = _HOST_RE.match(p)
+    if not m or p.startswith("/"):
+        return None
+    if m.end() == len(p) and m.group(0).rsplit(".", 1)[-1].lower() in _FILE_EXT:
+        return None  # a bare file name such as page.html
+    return m.group(0).lower()
+
+
+def page_host(page):
+    """Host of a page spelling, or None for a bare path."""
+    p = str(page).strip()
+    if "://" in p:
+        return (urlparse(p).netloc or "").lower() or None
+    return _schemeless_host(re.split(r"[?#]", p, maxsplit=1)[0])
+
+
 def page_key(page):
-    """Canonical key for matching pages: URL path without query, fragment or trailing slash."""
+    """Canonical key for matching pages: URL path without host, query, fragment or trailing slash."""
     p = str(page).strip()
     if "://" in p:
         p = urlparse(p).path or "/"
     else:
         p = re.split(r"[?#]", p, maxsplit=1)[0]
+        h = _schemeless_host(p)
+        if h:
+            p = p[len(re.match(r"^[^/]*", p).group(0)):] or "/"
         if not p.startswith("/"):
             p = "/" + p
     if len(p) > 1:
         p = p.rstrip("/") or "/"
     return p
+
+
+def experiment_hosts(exp):
+    return sorted({h for h in (page_host(p) for p in list(exp.get("treatment_pages", [])) +
+                               list(exp.get("control_pages", []))) if h})
 
 
 def check_page(page):

@@ -216,3 +216,15 @@ class TInterval(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HalfIntegerDf(unittest.TestCase):
+    def test_half_integer_df_against_exact(self):
+        for df, exact in ((1.5, 6.017), (2.5, 3.575), (3.5, 2.940)):
+            self.assertAlmostEqual(stats.t_quantile_975(df), exact, places=2)
+        self.assertAlmostEqual(stats.t_quantile_975(4), 2.776, places=3)
+        self.assertAlmostEqual(stats.t_quantile_975(10), 2.228, places=3)
+
+    def test_monotone_in_df(self):
+        vals = [stats.t_quantile_975(1 + i * 0.25) for i in range(0, 60)]
+        self.assertEqual(vals, sorted(vals, reverse=True))

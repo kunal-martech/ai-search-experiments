@@ -322,3 +322,23 @@ class Roundtrip(TmpCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PageKeyHost(unittest.TestCase):
+    def test_schemeless_host_stripped(self):
+        self.assertEqual(store.page_key("example.com/guides/x"), "/guides/x")
+        self.assertEqual(store.page_key("www.example.com/guides/x/?a=1"), "/guides/x")
+        self.assertEqual(store.page_key("example.com"), "/")
+        self.assertEqual(store.page_key("example.com:8080/a"), "/a")
+
+    def test_paths_with_dots_untouched(self):
+        self.assertEqual(store.page_key("/v1.2/x"), "/v1.2/x")
+        self.assertEqual(store.page_key("page.html"), "/page.html")
+        self.assertEqual(store.page_key("guides/v1.2"), "/guides/v1.2")
+
+    def test_hosts(self):
+        self.assertEqual(store.page_host("https://A.com/x"), "a.com")
+        self.assertEqual(store.page_host("b.com/x"), "b.com")
+        self.assertIsNone(store.page_host("/x"))
+        self.assertEqual(store.experiment_hosts({"treatment_pages": ["https://a.com/1", "/2"],
+                                                 "control_pages": ["https://b.com/1"]}), ["a.com", "b.com"])
