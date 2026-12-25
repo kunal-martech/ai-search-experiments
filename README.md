@@ -50,8 +50,8 @@ top of its interval (+3.8) is below the 8-point threshold.
 
 **False-positive rate.** About 2.5% by design (the interval's lower bound is above 0 one time in 40 when
 nothing changed); measured 2.7% at 6 pages per arm with no threshold margin (threshold 0, 300 seeds; 3.0% at 4
-and 2.3% at 10 pages per arm); 1 of 200 (0.5%) in the demo setup, because the 8-point threshold adds margin.
-In the demo setup, the same 200 seeds (1 to 200) gave 159 "don't ship" and 40 "inconclusive". Tests require at
+and 2.3% at 10 pages per arm); the demo setup, which has an 8-point threshold margin, is lower.
+In the demo setup, the same 200 seeds (1 to 200) gave 159 "don't ship", 40 "inconclusive" and 1 "ship". Tests require at
 most 7% in the demo setup and at most 5% at threshold 0. The earlier bootstrap-only interval at 3 + 3 pages said "ship" on 3 of 30 seeds, which is
 why it was replaced for small samples.
 
